@@ -15,17 +15,21 @@ type BotResponse = {
 
 const ChatBot = () => {
    const conversationId = useRef(crypto.randomUUID());
-   const [messages, setMessages] = useState<BotResponse[]>([]);
    const { register, handleSubmit, reset, formState } = useForm<FormData>();
+
+   const [messages, setMessages] = useState<BotResponse[]>([]);
+   const [isBotTyping, setIsBotTyping] = useState<boolean>(false);
 
    const onSubmit = async ({ prompt }: FormData) => {
       reset();
       setMessages((prev) => [...prev, { message: prompt, role: 'user' }]);
+      setIsBotTyping(true);
       const { data } = await axios.post<BotResponse>('/api/chat', {
          prompt,
          conversationId: conversationId.current,
       });
       setMessages((prev) => [...prev, { message: data.message, role: 'bot' }]);
+      setIsBotTyping(false);
    };
 
    const onKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
@@ -47,6 +51,13 @@ const ChatBot = () => {
                      <Markdown>{data.message}</Markdown>
                   </p>
                ))}
+            {isBotTyping && (
+               <div className="bg-gray-200 flex self-start gap-1 p-3 rounded-3xl">
+                  <div className="h-2 w-2 rounded-full animate-pulse bg-gray-800"></div>
+                  <div className="h-2 w-2 rounded-full animate-pulse bg-gray-800 [animation-delay:0.2s]"></div>
+                  <div className="h-2 w-2 rounded-full animate-pulse bg-gray-800 [animation-delay:0.4s]"></div>
+               </div>
+            )}
          </div>
          <form
             onSubmit={handleSubmit(onSubmit)}
