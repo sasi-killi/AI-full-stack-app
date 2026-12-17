@@ -1,46 +1,76 @@
 import { Button } from './ui/button';
 import { FaArrowUp } from 'react-icons/fa';
 import { useForm } from 'react-hook-form';
-
+import axios from 'axios';
+import { useRef, useState } from 'react';
+import Markdown from 'react-markdown';
 type FormData = {
    prompt: string;
 };
 
+type BotResponse = {
+   message: string;
+   role: 'user' | 'bot';
+};
+
 const ChatBot = () => {
+   const conversationId = useRef(crypto.randomUUID());
+   const [messages, setMessages] = useState<BotResponse[]>([]);
    const { register, handleSubmit, reset, formState } = useForm<FormData>();
-   const onSubmit = (data: FormData) => {
-      console.log(data);
+
+   const onSubmit = async ({ prompt }: FormData) => {
       reset();
+      setMessages((prev) => [...prev, { message: prompt, role: 'user' }]);
+      const { data } = await axios.post<BotResponse>('/api/chat', {
+         prompt,
+         conversationId: conversationId.current,
+      });
+      setMessages((prev) => [...prev, { message: data.message, role: 'bot' }]);
    };
+
    const onKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
       if (e.key === 'Enter' && !e.shiftKey) {
          e.preventDefault();
          handleSubmit(onSubmit)();
       }
    };
+
    return (
-      <form
-         onSubmit={handleSubmit(onSubmit)}
-         onKeyDown={onKeyDown}
-         className="p-4 flex flex-col items-end gap-2 border-2 rounded-3xl"
-      >
-         <textarea
-            {...register('prompt', {
-               required: true,
-               validate: (data) => data.trim().length > 0,
-            })}
-            className="w-full focus:outline-0 resize-none h-20"
-            placeholder="Ask anything"
-            maxLength={1000}
-         />
-         <Button
-            type="submit"
-            disabled={!formState.isValid}
-            className="rounded-full h-9 w-9"
+      <div>
+         <div className="flex flex-col gap-2 m-4">
+            {messages.length > 0 &&
+               messages.map((data, index) => (
+                  <p
+                     key={index}
+                     className={`${data.role === 'user' ? 'bg-violet-500 self-end' : 'bg-gray-700 self-start'} rounded-3xl p-3 text-white`}
+                  >
+                     <Markdown>{data.message}</Markdown>
+                  </p>
+               ))}
+         </div>
+         <form
+            onSubmit={handleSubmit(onSubmit)}
+            onKeyDown={onKeyDown}
+            className="p-4 flex flex-col items-end gap-2 border-2 rounded-3xl"
          >
-            <FaArrowUp />
-         </Button>
-      </form>
+            <textarea
+               {...register('prompt', {
+                  required: true,
+                  validate: (data) => data.trim().length > 0,
+               })}
+               className="w-full focus:outline-0 resize-none h-20"
+               placeholder="Ask anything"
+               maxLength={1000}
+            />
+            <Button
+               type="submit"
+               disabled={!formState.isValid}
+               className="rounded-full h-9 w-9"
+            >
+               <FaArrowUp />
+            </Button>
+         </form>
+      </div>
    );
 };
 

@@ -17,7 +17,7 @@ export const chatService = {
       prompt: string
    ): Promise<ChatResponse> {
       const response = await client.responses.create({
-         model: 'gpt-6-luna!',
+         model: 'gpt-6-luna',
          input: prompt,
          max_output_tokens: 100,
          previous_response_id:
