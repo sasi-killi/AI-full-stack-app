@@ -20,6 +20,7 @@ const ChatBot = () => {
 
    const [messages, setMessages] = useState<BotResponse[]>([]);
    const [isBotTyping, setIsBotTyping] = useState<boolean>(false);
+   const [error, setError] = useState('');
 
    useEffect(() => {
       if (latestMessageRef.current) {
@@ -28,15 +29,25 @@ const ChatBot = () => {
    }, [messages]);
 
    const onSubmit = async ({ prompt }: FormData) => {
-      reset({ prompt: '' });
-      setMessages((prev) => [...prev, { message: prompt, role: 'user' }]);
-      setIsBotTyping(true);
-      const { data } = await axios.post<BotResponse>('/api/chat', {
-         prompt,
-         conversationId: conversationId.current,
-      });
-      setMessages((prev) => [...prev, { message: data.message, role: 'bot' }]);
-      setIsBotTyping(false);
+      try {
+         reset({ prompt: '' });
+         setMessages((prev) => [...prev, { message: prompt, role: 'user' }]);
+         setIsBotTyping(true);
+         setError('');
+         const { data } = await axios.post<BotResponse>('/api/chat', {
+            prompt,
+            conversationId: conversationId.current,
+         });
+         setMessages((prev) => [
+            ...prev,
+            { message: data.message, role: 'bot' },
+         ]);
+      } catch (error) {
+         console.error(error);
+         setError('something went wrong, please try again!');
+      } finally {
+         setIsBotTyping(false);
+      }
    };
 
    const onKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
@@ -56,7 +67,7 @@ const ChatBot = () => {
 
    return (
       <div className="flex flex-col h-full">
-         <div className="flex flex-col flex-1 gap-2 m-4 overflow-auto">
+         <div className="flex flex-col flex-1 gap-2 m-4 overflow-auto justify-end">
             {messages.length > 0 &&
                messages.map((data, index) => (
                   <div
@@ -77,6 +88,7 @@ const ChatBot = () => {
                   <div className="h-2 w-2 rounded-full animate-pulse bg-gray-800 [animation-delay:0.4s]"></div>
                </div>
             )}
+            {error && <p className="text-red-800">{error}</p>}
          </div>
          <form
             onSubmit={handleSubmit(onSubmit)}
