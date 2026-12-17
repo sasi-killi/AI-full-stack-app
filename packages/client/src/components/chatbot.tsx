@@ -2,7 +2,7 @@ import { Button } from './ui/button';
 import { FaArrowUp } from 'react-icons/fa';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 type FormData = {
    prompt: string;
@@ -15,10 +15,17 @@ type BotResponse = {
 
 const ChatBot = () => {
    const conversationId = useRef(crypto.randomUUID());
+   const latestMessageRef = useRef<HTMLParagraphElement | null>(null);
    const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
    const [messages, setMessages] = useState<BotResponse[]>([]);
    const [isBotTyping, setIsBotTyping] = useState<boolean>(false);
+
+   useEffect(() => {
+      if (latestMessageRef.current) {
+         latestMessageRef.current.scrollIntoView({ behavior: 'smooth' });
+      }
+   }, [messages]);
 
    const onSubmit = async ({ prompt }: FormData) => {
       reset();
@@ -46,6 +53,9 @@ const ChatBot = () => {
                messages.map((data, index) => (
                   <p
                      key={index}
+                     ref={
+                        index === messages.length - 1 ? latestMessageRef : null
+                     }
                      className={`${data.role === 'user' ? 'bg-violet-500 self-end' : 'bg-gray-700 self-start'} rounded-3xl p-3 text-white`}
                   >
                      <Markdown>{data.message}</Markdown>
