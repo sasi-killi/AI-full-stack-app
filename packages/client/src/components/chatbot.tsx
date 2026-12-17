@@ -15,7 +15,7 @@ type BotResponse = {
 
 const ChatBot = () => {
    const conversationId = useRef(crypto.randomUUID());
-   const latestMessageRef = useRef<HTMLParagraphElement | null>(null);
+   const latestMessageRef = useRef<HTMLDivElement | null>(null);
    const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
    const [messages, setMessages] = useState<BotResponse[]>([]);
@@ -28,7 +28,7 @@ const ChatBot = () => {
    }, [messages]);
 
    const onSubmit = async ({ prompt }: FormData) => {
-      reset();
+      reset({ prompt: '' });
       setMessages((prev) => [...prev, { message: prompt, role: 'user' }]);
       setIsBotTyping(true);
       const { data } = await axios.post<BotResponse>('/api/chat', {
@@ -55,11 +55,11 @@ const ChatBot = () => {
    };
 
    return (
-      <div>
-         <div className="flex flex-col gap-2 m-4">
+      <div className="flex flex-col h-full">
+         <div className="flex flex-col flex-1 gap-2 m-4 overflow-auto">
             {messages.length > 0 &&
                messages.map((data, index) => (
-                  <p
+                  <div
                      key={index}
                      ref={
                         index === messages.length - 1 ? latestMessageRef : null
@@ -68,7 +68,7 @@ const ChatBot = () => {
                      className={`${data.role === 'user' ? 'bg-violet-500 self-end' : 'bg-gray-700 self-start'} rounded-3xl p-3 text-white`}
                   >
                      <Markdown>{data.message}</Markdown>
-                  </p>
+                  </div>
                ))}
             {isBotTyping && (
                <div className="bg-gray-200 flex self-start gap-1 p-3 rounded-3xl">
@@ -91,6 +91,7 @@ const ChatBot = () => {
                className="w-full focus:outline-0 resize-none h-20"
                placeholder="Ask anything"
                maxLength={1000}
+               autoFocus
             />
             <Button
                type="submit"
